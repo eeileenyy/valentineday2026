@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Letters We Caught Along the Way 💌</title>
+<style>
+ body { font-family: Arial; text-align:center; background:#fff0f5; margin:0; padding:0; }
+ h1,h2 { color: hotpink; margin:20px 0; }
+ p { margin:10px 0; }
+ button { font-size:20px; padding:10px 20px; margin:10px; cursor:pointer; border-radius:10px; border:2px solid hotpink; background:pink; color:white;}
+ 
+ /* Center all screen content */
+ .screen {
+ display: none;
+ text-align: center;
+ }
+ .screen.active {
+ display: block;
+ }
+
+ canvas { border:3px solid pink; background:white; display:block; margin:20px auto; }
+
+ /* Envelope bounce */
+ .bounce { font-size:100px; animation:bounce 1s infinite alternate; cursor:pointer; }
+ @keyframes bounce {0%{transform:translateY(0);}100%{transform:translateY(-20px);}}
+
+ /* Hearts floating in center */
+ #heartsContainer {
+ position: relative;
+ width: 100%;
+ height: 0;
+ margin: 0 auto;
+ pointer-events: none;
+ }
+ .heart {
+ position: absolute;
+ font-size: 24px;
+ animation: floatUp 3s linear forwards;
+ left: 50%;
+ transform: translateX(-50%);
+ }
+ @keyframes floatUp {0%{transform:translateY(0);opacity:1;}100%{transform:translateY(-600px);opacity:0;}}
+
+ /* Letter content */
+ #letterContent { display:none; font-size:20px; max-width:400px; margin:20px auto; line-height:1.5; text-align:center; }
+</style>
+</head>
+<body>
+
+<!-- ACT 1: Homepage -->
+<div id="home" class="screen active">
+ <h1>Letters We Caught Along the Way 💌</h1>
+ <p>Catch the love letters 💌. Dodge the thunder clouds⛈️. See what’s waiting at the end.</p>
+ <button id="startBtn">Start 💌</button>
+</div>
+
+<!-- ACT 2: Instructions -->
+<div id="instructions" class="screen">
+ <h2>How to Play</h2>
+ <p>🐈 Move left and right to help the cat</p>
+ <p>💌 Catch love letters — each one is worth 10 points</p>
+ <p>⛈️ Avoid thunder clouds — they take away 5 points</p>
+ <p>Collect <strong>24 love letters</strong> to unlock something special </p>
+ <button id="playBtn">Play 💌</button>
+</div>
+
+<!-- ACT 2/3: Game -->
+<div id="gameScreen" class="screen">
+ <p>Score: <span id="score">0</span></p>
+ <canvas id="gameCanvas" width="400" height="600"></canvas>
+</div>
+
+<!-- ACT 3: Win -->
+<div id="winScreen" class="screen">
+ <h2>Congratulations! 💗</h2>
+ <p>You did it 🐈💌 You've collected 2 years of love letters. Ready to see what's inside?</p>
+ <button id="openEnvelopeBtn">Open it 📬</button>
+</div>
+
+<!-- ACT 4: Envelope + Letter -->
+<div id="letterScreen" class="screen">
+ <div id="envelopeContainer">
+ <span id="envelope" class="bounce">💌</span>
+ <h1 id="openMeText">Open me!!!</h1>
+ </div>
+ <div id="letterContent">
+ <p>To my dearest handsome Bae, Happy Valentine’s Day!</p>
+ <p>I built this little game to show just how much these 2 years mean to me.</p>
+ <p>I’ve always asked you, “How much do you love me?” and you’d stretch your arms wide and say, <em>“I love you THEEEEEESEEEE much!”</em> with your cheeky smile.</p>
+ <p>We’ve come a long way, and no matter what, I’ll always love you THEEEEEESEEEE much too. I’ll love you through the calm and the storm, and I’ll always choose us every single day.</p>
+ <p>I love you!! ❤️ I still owe you kisses, cuddles, and huggies when I’m back.</p>
+ </div>
+ <button id="replayBtn" style="display:none;">Catch again 💘</button>
+ <div id="heartsContainer"></div>
+</div>
+
+<script>
+ // ------------------- Screen management -------------------
+ function showScreen(id){
+ document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+ document.getElementById(id).classList.add("active");
+ }
+ document.getElementById("startBtn").addEventListener("click",()=>showScreen("instructions"));
+ document.getElementById("playBtn").addEventListener("click",()=>showScreen("gameScreen"));
+ document.getElementById("openEnvelopeBtn").addEventListener("click",()=>showScreen("letterScreen"));
+ document.getElementById("replayBtn").addEventListener("click",()=>location.reload());
+
+ // ------------------- Game -------------------
+ const canvas=document.getElementById("gameCanvas");
+ const ctx=canvas.getContext("2d");
+ let score=0;
+ const totalLetters=24;
+ let gameRunning=true;
+ const player={x:180,y:550,size:32,emoji:"🐈"};
+ let items=[];
+ function createItem(){
+ const isGood=Math.random()>0.3;
+ items.push({x:Math.random()*360,y:0,speed:isGood?3:4,emoji:isGood?"💌":"⛈️",good:isGood});
+ }
+ document.addEventListener("keydown",(e)=>{
+ if(e.key==="ArrowLeft" && player.x>0) player.x-=6;
+ if(e.key==="ArrowRight" && player.x<canvas.width-32) player.x+=6;
+ });
+ function drawPlayer(){ ctx.font="32px Arial"; ctx.fillText(player.emoji,player.x,player.y); }
+ function drawItems(){ ctx.font="28px Arial"; items.forEach(i=>ctx.fillText(i.emoji,i.x,i.y)); }
+ function updateItems(){
+ items.forEach((item,index)=>{
+ item.y+=item.speed;
+ if(item.x>player.x-10 && item.x<player.x+player.size && item.y>player.y-20 && item.y<player.y){
+ score+=item.good?10:-5;
+ items.splice(index,1);
+ document.getElementById("score").textContent=score;
+ }
+ });
+ items=items.filter(i=>i.y<canvas.height);
+ }
+ function checkWin(){ if(score>=totalLetters*10 && gameRunning){gameRunning=false; showScreen("winScreen");} }
+ function gameLoop(){ if(!gameRunning)return; ctx.clearRect(0,0,canvas.width,canvas.height); drawPlayer(); drawItems(); updateItems(); checkWin(); requestAnimationFrame(gameLoop); }
+ setInterval(createItem,1000); gameLoop();
+
+ // ------------------- Floating hearts -------------------
+ const heartsContainer=document.getElementById("heartsContainer");
+ function createHeart(){
+ const heart=document.createElement("div");
+ heart.className="heart";
+ heart.textContent="❤️";
+ heart.style.left = (50 + (Math.random()*40 - 20)) + "%"; // middle ±20%
+ heartsContainer.appendChild(heart);
+ setTimeout(()=>heart.remove(),3000);
+ }
+ setInterval(createHeart,300);
+
+ // ------------------- Envelope click -------------------
+ const envelope=document.getElementById("envelope");
+ const letterContent=document.getElementById("letterContent");
+ const openMeText=document.getElementById("openMeText");
+ const replayBtn=document.getElementById("replayBtn");
+
+ envelope.addEventListener("click",()=>{
+ envelope.style.display="none";
+ openMeText.style.display="none";
+ letterContent.style.display="block";
+ setTimeout(()=>{ replayBtn.style.display="inline-block"; },30000);
+ });
+</script>
+
+</body>
+</html>
